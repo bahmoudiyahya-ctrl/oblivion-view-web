@@ -4,6 +4,11 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'OBLIVION VIEW — Staff Control Deck',
   description: 'OBLIVION VIEW inspection backend and staff dashboard.',
+  icons: {
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+    shortcut: '/favicon.svg',
+    apple: '/favicon.svg',
+  },
   robots: { index: false, follow: false },
 };
 
