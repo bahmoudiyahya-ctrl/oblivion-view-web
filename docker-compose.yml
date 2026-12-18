@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ov_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: oblivion_view
+    volumes:
+      - ov_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ov_app -d oblivion_view"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4173
+      DATABASE_URL: postgres://ov_app:${POSTGRES_PASSWORD}@db:5432/oblivion_view
+      OV_ADMIN_USER: ${OV_ADMIN_USER:-admin}
+      OV_ADMIN_PASSWORD: ${OV_ADMIN_PASSWORD:?set OV_ADMIN_PASSWORD in .env}
+      OV_AUTH_SECRET: ${OV_AUTH_SECRET:?set OV_AUTH_SECRET in .env}
+    expose:
+      - "4173"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ov_caddy_data:/data
+      - ov_caddy_config:/config
+
+volumes:
+  ov_pgdata:
+  ov_caddy_data:
+  ov_caddy_config:

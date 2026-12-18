@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+!.env.production.example
+.admin-login.txt
+tsconfig.tsbuildinfo
+npm-debug.log*
+.git
+Dockerfile
+docker-compose.yml
+Caddyfile
+README.md

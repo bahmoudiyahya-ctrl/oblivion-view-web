@@ -1,0 +1,21 @@
+# Render Blueprint — free Docker web service + external managed PostgreSQL (Neon/Supabase free tier).
+# In Render: New -> Blueprint -> pick the repository that contains this folder.
+# Set DATABASE_URL and OV_ADMIN_PASSWORD in the Render dashboard after the first deploy.
+services:
+  - type: web
+    name: oblivion-view-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        sync: false
+      - key: OV_ADMIN_USER
+        value: admin
+      - key: OV_ADMIN_PASSWORD
+        sync: false
+      - key: OV_AUTH_SECRET
+        generateValue: true

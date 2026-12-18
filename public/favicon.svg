@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="r" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5f3ff"/><stop offset=".45" stop-color="#a855f7"/><stop offset="1" stop-color="#4c1d95"/>
+    </linearGradient>
+    <radialGradient id="i" cx=".5" cy=".5" r="54%">
+      <stop offset="0" stop-color="#f3e8ff"/><stop offset=".42" stop-color="#a855f7"/><stop offset=".82" stop-color="#4c1d95"/><stop offset="1" stop-color="#1e0b4b"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="200" rx="44" fill="#07091a"/>
+  <circle cx="100" cy="100" r="86" fill="none" stroke="url(#r)" stroke-width="3" stroke-dasharray="176 52 34 52" stroke-linecap="round"/>
+  <polygon points="100,20 169,60 169,140 100,180 31,140 31,60" fill="none" stroke="#a78bfa" stroke-opacity=".4" stroke-width="2"/>
+  <path d="M50 100 Q100 52 150 100 Q100 148 50 100 Z" fill="#07091a" stroke="url(#r)" stroke-width="5"/>
+  <circle cx="100" cy="100" r="19" fill="url(#i)" stroke="#d8b4fe" stroke-width="1.5"/>
+  <circle cx="100" cy="100" r="7.5" fill="#05070f"/>
+  <circle cx="93.5" cy="93.5" r="3.4" fill="#f5f3ff"/>
+</svg>
