@@ -34,6 +34,10 @@ export default function ActiveInspections() {
     openModal(<RevealDialog session={session} code={session.code} />);
   }
 
+  async function toggleHidden(session: any) {
+    await act(`/api/staff/sessions/${encodeURIComponent(session.id)}/visibility`, 'PATCH', { hidden: !session.hidden }, session.hidden ? 'Session is now visible to all staff.' : 'Session is now private (only you).');
+  }
+
   return (
     <>
       <div className="page-head">
@@ -72,6 +76,7 @@ export default function ActiveInspections() {
                   <tr key={s.id}>
                     <td>
                       <button type="button" className="cell-link" onClick={() => open(s.id)}>{s.label}</button>
+                      {s.hidden && <Pill text="PRIVATE" cls="pill-private" />}
                       <div className="cell-sub">{s.id}{s.playerName ? ' · ' + s.playerName : ''}</div>
                     </td>
                     <td><Pill text={st[0]} cls={st[1]} /></td>
@@ -91,6 +96,9 @@ export default function ActiveInspections() {
                         <button type="button" className="btn btn-tiny btn-ghost" onClick={() => open(s.id)}>OPEN</button>
                         {s.status === 'WAITING' && <button type="button" className="btn btn-tiny btn-ghost" onClick={() => copyCode(s)}>SHOW CODE</button>}
                         {s.status === 'WAITING' && <button type="button" className="btn btn-tiny btn-ghost" onClick={() => newCode(s)}>NEW CODE</button>}
+                        {state.me.role === 'ADMIN' && s.createdBy === state.me.id && (
+                          <button type="button" className="btn btn-tiny btn-ghost" onClick={() => toggleHidden(s)} title={s.hidden ? 'Make visible to all staff' : 'Hide from other admins and checkers'}>{s.hidden ? 'SHOW' : 'HIDE'}</button>
+                        )}
                         <button type="button" className="btn btn-tiny btn-danger-ghost" onClick={() => openModal(<CloseSessionDialog session={s} />)}>CLOSE</button>
                       </div>
                     </td>

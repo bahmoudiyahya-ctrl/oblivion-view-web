@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   findings jsonb NOT NULL DEFAULT '[]'::jsonb,
   categories jsonb NOT NULL DEFAULT '[]'::jsonb,
   fingerprint text,
+  hidden boolean NOT NULL DEFAULT false,
   excluded boolean NOT NULL DEFAULT false,
   exclusion_match jsonb
 );

@@ -183,8 +183,8 @@ export function registerPlayerRoutes(route: (method: string, pattern: string, ha
 
       // Real duplicate detection: same hardware fingerprint on another completed inspection.
       const dup = await client.query(
-        'SELECT id FROM sessions WHERE id <> $1 AND completed_at IS NOT NULL AND excluded = false AND fingerprint = $2 LIMIT 1',
-        [row.id, facts.fingerprint],
+        'SELECT id FROM sessions WHERE id <> $1 AND completed_at IS NOT NULL AND excluded = false AND fingerprint = $2 AND (hidden = false OR created_by = $3) LIMIT 1',
+        [row.id, facts.fingerprint, row.created_by],
       );
       facts.duplicateFingerprint = dup.rows[0] ? dup.rows[0].id : null;
 

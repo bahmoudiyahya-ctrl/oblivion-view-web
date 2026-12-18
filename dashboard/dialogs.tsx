@@ -37,6 +37,7 @@ export function RevealDialog({ session, code }: { session: any; code: { value: s
       <div className="reveal-meta">
         <div><span>SESSION</span><b>{session.id}</b></div>
         <div><span>ASSIGNED</span><b>{session.assigneeName || 'Unassigned'}</b></div>
+        <div><span>VISIBILITY</span><b>{session.hidden ? 'PRIVATE (only you)' : 'All staff'}</b></div>
         <div><span>EXPIRES</span><b>{fmtDateTime(code.expiresAt)}</b></div>
       </div>
       <div className="modal-actions">
@@ -50,6 +51,7 @@ export function StartDialog() {
   const { state, act, openModal, toast, closeModal, selectSession } = useStaff();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const admin = state.me.role === 'ADMIN';
   const checkers = state.staff.filter((u) => u.active && u.role === 'CHECKER');
 
@@ -63,7 +65,8 @@ export function StartDialog() {
       playerName: fd.get('playerName'),
       notes: fd.get('notes'),
       expiresMinutes: Number(fd.get('expiresMinutes')),
-      assignedTo: fd.get('assignedTo') || null,
+      assignedTo: hidden ? null : (fd.get('assignedTo') || null),
+      hidden,
     });
     setBusy(false);
     if (!r.ok) { setError(r.data.error || 'Could not create the session.'); return; }
@@ -85,12 +88,18 @@ export function StartDialog() {
             <input name="playerName" type="text" maxLength={80} placeholder="Optional" />
           </label>
           {admin ? (
-            <label className="field"><span>ASSIGN TO</span>
-              <select name="assignedTo" defaultValue="">
-                <option value="">Unassigned (admins see all)</option>
-                {checkers.map((u) => <option key={u.id} value={u.id}>{u.displayName} · PC Checker</option>)}
-              </select>
-            </label>
+            hidden ? (
+              <label className="field"><span>ASSIGN TO</span>
+                <input type="text" value="Only me (private)" disabled readOnly />
+              </label>
+            ) : (
+              <label className="field"><span>ASSIGN TO</span>
+                <select name="assignedTo" defaultValue="">
+                  <option value="">Unassigned (admins see all)</option>
+                  {checkers.map((u) => <option key={u.id} value={u.id}>{u.displayName} · PC Checker</option>)}
+                </select>
+              </label>
+            )
           ) : (
             <label className="field"><span>ASSIGNED TO</span>
               <input type="text" value={state.me.displayName} disabled readOnly />
@@ -110,6 +119,12 @@ export function StartDialog() {
             <input name="notes" type="text" maxLength={300} placeholder="Optional" />
           </label>
         </div>
+        {admin && (
+          <label className="field field-check" style={{ marginTop: 12 }}>
+            <input type="checkbox" name="hidden" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
+            <span className="field-check-text">PRIVATE — only I can see this session. Other admins and checkers do not see it, and it does not trigger duplicate-fingerprint findings for them.</span>
+          </label>
+        )}
         <p className="form-error" role="alert">{error}</p>
         <div className="modal-actions">
           <button type="button" className="btn btn-ghost" onClick={closeModal}>CANCEL</button>

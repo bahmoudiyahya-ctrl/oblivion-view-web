@@ -6,7 +6,11 @@ import { CloseSessionDialog } from './dialogs';
 import { FACT_LABELS, SEV_META, VERDICT_META, fmtDateTime, fmtValue } from './format';
 
 export default function ReportView({ session }: { session: any }) {
-  const { act, openModal } = useStaff();
+  const { state, act, openModal } = useStaff();
+  const canToggleHidden = !!session && state.me.role === 'ADMIN' && session.createdBy === state.me.id;
+  async function toggleHidden() {
+    await act(`/api/staff/sessions/${encodeURIComponent(session.id)}/visibility`, 'PATCH', { hidden: !session.hidden }, session.hidden ? 'Session is now visible to all staff.' : 'Session is now private (only you).');
+  }
   if (!session) {
     return <div className="empty-block"><h3>NO REPORT SELECTED</h3><p>Select a completed inspection to open its report.</p></div>;
   }
@@ -30,7 +34,10 @@ export default function ReportView({ session }: { session: any }) {
           <h3>{session.label}</h3>
           <span className="mono muted">{session.id} · {session.playerName || 'No player name'}{session.deviceName ? ' · ' + session.deviceName : ''}</span>
         </div>
-        <Pill text={vm[0]} cls={vm[1]} />
+        <div className="report-head-pills" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {session.hidden && <Pill text="PRIVATE" cls="pill-private" />}
+          <Pill text={vm[0]} cls={vm[1]} />
+        </div>
       </div>
 
       <div className="report-summary">
@@ -86,6 +93,11 @@ export default function ReportView({ session }: { session: any }) {
       )}
 
       <div className="report-actions">
+        {canToggleHidden && (
+          <button type="button" className="btn btn-small btn-ghost" onClick={toggleHidden}>
+            {session.hidden ? 'SHOW TO ALL STAFF' : 'HIDE (ONLY ME)'}
+          </button>
+        )}
         {session.status !== 'CLOSED'
           ? <button type="button" className="btn btn-small btn-danger-ghost" onClick={() => openModal(<CloseSessionDialog session={session} />)}>CLOSE SESSION</button>
           : <span className="muted small">Closed {fmtDateTime(session.closedAt)}</span>}

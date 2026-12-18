@@ -78,6 +78,7 @@ export function serializeSession(row) {
     agentVersion: row.agent_version || null,
     progress: row.progress || { done: 0, total: 0, percent: 0, category: null, probe: null },
     fingerprint: row.fingerprint || null,
+    hidden: !!row.hidden,
     excluded: !!row.excluded,
     exclusionMatch: row.exclusion_match || null,
     findingsCount: findings.length,
@@ -119,14 +120,14 @@ export async function getStateForUser(userId) {
        LEFT JOIN LATERAL (
          SELECT * FROM codes c2 WHERE c2.session_id = s.id ORDER BY c2.created_at DESC LIMIT 1
        ) c ON true
-       WHERE ($1::boolean OR s.assigned_to = $2)
+       WHERE (NOT s.hidden AND ($1::boolean OR s.assigned_to = $2)) OR (s.hidden AND s.created_by = $2)
        ORDER BY s.created_at DESC`,
       [admin, user.id],
     ),
     q(
       `SELECT e.id, e.session_id, e.message, e.type, e.at
        FROM events e JOIN sessions s ON s.id = e.session_id
-       WHERE ($1::boolean OR s.assigned_to = $2)
+       WHERE (NOT s.hidden AND ($1::boolean OR s.assigned_to = $2)) OR (s.hidden AND s.created_by = $2)
        ORDER BY e.id DESC LIMIT 200`,
       [admin, user.id],
     ),

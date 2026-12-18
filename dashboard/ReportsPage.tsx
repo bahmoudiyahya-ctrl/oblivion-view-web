@@ -72,6 +72,7 @@ export default function ReportsPage() {
                       <div className="sc-meta"><span>{s.id}</span><span>{timeAgo(s.completedAt)}</span></div>
                       <div className="sc-tags">
                         {s.excluded && <Pill text="EXCLUDED" cls="pill-excluded" />}
+                        {s.hidden && <Pill text="PRIVATE" cls="pill-private" />}
                         {s.highCount > 0 && <Pill text={`${s.highCount} HIGH`} cls="pill-high" />}
                         <span className="sc-assignee">{s.assigneeName || 'Unassigned'}</span>
                       </div>

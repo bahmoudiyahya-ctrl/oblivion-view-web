@@ -55,6 +55,7 @@ async function findSessionForStaff(ctx: Ctx, user: any): Promise<any | null> {
   const r = await q('SELECT * FROM sessions WHERE id = $1', [ctx.params.id]);
   const s = r.rows[0];
   if (!s) return null;
+  if (s.hidden && s.created_by !== user.id) return null;
   if (user.role === 'ADMIN' || s.assigned_to === user.id) return s;
   return null;
 }
@@ -143,7 +144,9 @@ route('POST', 'staff/sessions', async (ctx) => {
   if (label.length < 2) return err(400, 'Enter a session label (at least 2 characters).');
   const playerName = cleanString(ctx.body.playerName, 80);
   const notes = cleanString(ctx.body.notes, 300);
-  let assignedTo: string | null = ctx.body.assignedTo ? String(ctx.body.assignedTo) : null;
+  // Private session: only the ADMIN who creates it can see it. Never assigned to someone else.
+  const hidden = user.role === 'ADMIN' && ctx.body.hidden === true;
+  let assignedTo: string | null = !hidden && ctx.body.assignedTo ? String(ctx.body.assignedTo) : null;
   if (user.role !== 'ADMIN') assignedTo = user.id;
   if (user.role === 'ADMIN' && assignedTo) {
     const t = await q('SELECT id FROM users WHERE id = $1 AND active = true', [assignedTo]);
@@ -157,12 +160,12 @@ route('POST', 'staff/sessions', async (ctx) => {
     if (ex.rowCount === 0) break;
   }
   await q(
-    `INSERT INTO sessions (id, label, player_name, notes, status, assigned_to, created_by, progress)
-     VALUES ($1, $2, $3, $4, 'WAITING', $5, $6, $7::jsonb)`,
-    [id, label, playerName, notes, assignedTo, user.id, JSON.stringify({ done: 0, total: 0, percent: 0, category: null, probe: null })],
+    `INSERT INTO sessions (id, label, player_name, notes, status, assigned_to, created_by, hidden, progress)
+     VALUES ($1, $2, $3, $4, 'WAITING', $5, $6, $7, $8::jsonb)`,
+    [id, label, playerName, notes, assignedTo, user.id, hidden, JSON.stringify({ done: 0, total: 0, percent: 0, category: null, probe: null })],
   );
   const code = await issueCode(id, ctx.body.expiresMinutes, user.id);
-  await logEvent(null, id, `Session created by ${user.display_name} — one-time code issued`, 'info');
+  await logEvent(null, id, `Session created by ${user.display_name} — one-time code issued${hidden ? ' (private: visible only to creator)' : ''}`, 'info');
   if (assignedTo) {
     const t = await q('SELECT display_name FROM users WHERE id = $1', [assignedTo]);
     if (t.rows[0]) await logEvent(null, id, `Assigned to ${t.rows[0].display_name}`, 'info');
@@ -200,6 +203,22 @@ route('POST', 'staff/sessions/:id/assign', async (ctx) => {
   await logEvent(null, session.id, `Session assigned to ${targetName}`, 'info');
   notifyStaff();
   return json({ ok: true });
+});
+
+route('PATCH', 'staff/sessions/:id/visibility', async (ctx) => {
+  const s = await staff(ctx, { admin: true });
+  if (s.res) return s.res;
+  const r = await q('SELECT * FROM sessions WHERE id = $1', [ctx.params.id]);
+  const session = r.rows[0];
+  if (!session) return err(404, 'Session not found.');
+  if (session.created_by !== s.user.id) return err(403, 'Only the administrator who created this session can change its visibility.');
+  if (typeof ctx.body.hidden !== 'boolean') return err(400, 'hidden must be true or false.');
+  await q('UPDATE sessions SET hidden = $2 WHERE id = $1', [session.id, ctx.body.hidden]);
+  await logEvent(null, session.id, ctx.body.hidden
+    ? `Session made private by ${s.user.display_name} — visible only to creator`
+    : `Session made visible to all staff by ${s.user.display_name}`, 'info');
+  notifyStaff();
+  return json({ ok: true, hidden: ctx.body.hidden });
 });
 
 route('POST', 'staff/sessions/:id/close', async (ctx) => {
